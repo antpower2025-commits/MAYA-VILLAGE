@@ -34,6 +34,17 @@ Open `index.html` in a browser, or play the GitHub Pages link for this repositor
 
 Loot refills 3 minutes after you take it. Spend gold and diamonds on Halloween costumes.
 
+## Horror games in the village
+
+- **Haunted well** (night): pull up the bucket for gold or a diamond. Sometimes a hand grabs you: mash E to escape.
+- **Graveyard hide & seek** (night, at the graveyard gate): find 5 ghost children hiding behind the graves in 90 seconds.
+- **Cursed mirror house** (north-west): only one reflection copies you. Pick the right mirror twice to win gold.
+- **Ouija board** (by the chapel): answer the spirit's riddle once a day. Right: a diamond. Wrong: the ghost comes early.
+
+## Saving
+
+Your gold, diamonds, costumes and food save in your browser every few seconds. "Start over" in Help deletes them.
+
 ## Day and night
 
 One day lasts 15 minutes: dawn 1 min, day 10, dusk 1, night 3.
