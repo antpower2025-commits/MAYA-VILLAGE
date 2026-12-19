@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Maya village</title>
 <meta name="claude:search" content="A 3D horror village survival game prototype set in walled Maya village. By day you farm wheat and vegetables, tend animals and fish the river to earn food and trade it for candles; at night a skull-faced ghost rises from the graveyard and hunts anyone without light, and those it catches turn into ghosts themselves. Players gather at a central bonfire that only burns with three people and a candle a minute. Low-poly third-person game with click-to-walk and keyboard controls and AI villagers.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -151,7 +151,7 @@ input{font:16px Inter,sans-serif;min-height:44px;border-radius:12px;border:1px s
 <p style="margin:0 0 8px;font-weight:600">Choose your outfit</p>
 <div class="row" id="pick" style="margin-bottom:14px"></div>
 <div class="row"><label for="pname">Your name</label><input id="pname" maxlength="12" value="Nagesh" autocomplete="nickname"><button id="go" type="button">Enter the village</button></div>
-<p class="note">Everyone who opens this game link plays in the same village. Add ?room=yourname to the link to get a private village for your group.</p>
+<p class="note">Prototype: you play with three village AI players. Online multiplayer is the next step.</p>
 </div>
 </div>
 <div id="help" hidden>
@@ -187,6 +187,41 @@ input{font:16px Inter,sans-serif;min-height:44px;border-radius:12px;border:1px s
 .pk{min-height:44px}.pk[aria-pressed=true]{background:#f5b54a;color:#2a1a04;border-color:#f5b54a}
 #mm{position:fixed;z-index:2;right:16px;bottom:150px;width:150px;height:150px;border-radius:50%;border:2px solid rgba(246,236,214,.6);pointer-events:none;box-shadow:0 4px 18px rgba(0,0,0,.5)}
 @media (pointer:coarse){#mm{bottom:172px;width:120px;height:120px}}
+
+/* ---- phones and small screens ---- */
+html,body{height:100dvh}
+.card{max-height:calc(100dvh - 24px)}
+@media (max-width:760px),(max-height:520px){
+#tl{top:calc(6px + env(safe-area-inset-top));left:calc(6px + env(safe-area-inset-left));gap:4px;max-width:calc(100% - 120px)}
+#tr{top:calc(6px + env(safe-area-inset-top));right:calc(6px + env(safe-area-inset-right));gap:4px;flex-direction:column;align-items:flex-end}
+#tr button{min-height:32px;padding:0 9px;font-size:12px;border-radius:9px}
+.chip{padding:3px 7px;border-radius:9px}
+.chip span{font-size:10px;line-height:1.2}
+.chip b{font-size:14px;line-height:1.15}
+.bar,.bar i{height:4px}.bar{width:64px;margin-top:2px}
+#msg{font-size:14px;padding:8px 12px;top:26%;max-width:86vw}
+#gban{font-size:13px;padding:6px 10px;top:auto;bottom:calc(150px + env(safe-area-inset-bottom));max-width:80vw}
+#hint{font-size:13px;padding:7px 10px;max-width:58vw;bottom:calc(14px + env(safe-area-inset-bottom))}
+#acts{right:calc(8px + env(safe-area-inset-right));bottom:calc(8px + env(safe-area-inset-bottom));gap:6px}
+#acts button{width:74px;height:50px;font-size:12px;padding:0 4px}
+#pad{left:calc(8px + env(safe-area-inset-left));bottom:calc(8px + env(safe-area-inset-bottom));grid-template-columns:repeat(3,46px);grid-template-rows:repeat(3,46px);gap:4px}
+#pad button{min-height:0;font-size:16px}
+#mm{width:86px;height:86px;right:calc(8px + env(safe-area-inset-right));bottom:calc(120px + env(safe-area-inset-bottom))}
+#chat{left:calc(8px + env(safe-area-inset-left));bottom:calc(166px + env(safe-area-inset-bottom));width:min(250px,calc(100vw - 120px))}
+#chatH{padding:3px 3px 3px 8px}#chatH b{font-size:13px}#chatN{font-size:10px}#chatX{min-height:28px;padding:0 8px;font-size:11px}
+#chatLog{max-height:90px;font-size:12px;padding:5px 8px}#chatI{min-height:32px;font-size:14px}#chatF button{min-height:32px;padding:0 8px}
+.card{padding:16px;border-radius:14px}.card h1{font-size:30px}.card h2{font-size:21px}
+#mg .card{padding:14px}.mirror{border-width:3px}
+}
+@media (pointer:fine) and (max-width:760px){#chat{bottom:calc(14px + env(safe-area-inset-bottom))}#hint{bottom:calc(70px + env(safe-area-inset-bottom))}}
+@media (max-height:520px) and (orientation:landscape){
+#tl{max-width:calc(100% - 260px)}
+#pad{grid-template-columns:repeat(3,40px);grid-template-rows:repeat(3,40px)}
+#chat{bottom:calc(142px + env(safe-area-inset-bottom));width:210px}#chatLog{max-height:56px}
+#mm{width:72px;height:72px;bottom:calc(112px + env(safe-area-inset-bottom))}
+#acts button{height:44px}
+}
+@media (pointer:coarse) and (max-width:760px),(pointer:coarse) and (max-height:520px){#hint{bottom:calc(206px + env(safe-area-inset-bottom));max-width:70vw}}
 </style>
 <div id="ward" hidden>
 <div class="card" style="max-width:760px">
@@ -887,7 +922,6 @@ else{const L=S.started&&!player.ghost&&loot.find(l=>!l.on&&l.t!=='chest'&&Math.h
    Inside Claude it connects by itself. On GitHub (or any website), paste your
    Firebase web config below to play online together. Add ?room=yourname to the
    link to give your group its own world. */
-const MAYA_SERVER = 'wss://maya-village.onrender.com'; // your Render server address
 const FIREBASE_CONFIG = null; // e.g. {apiKey:"…",authDomain:"…",databaseURL:"https://…firebasedatabase.app",projectId:"…",appId:"…"}
 const ROOM=(()=>{try{const r=new URLSearchParams(location.search).get('room');return r&&/^[a-z0-9_-]{1,24}$/i.test(r)?r.toLowerCase():'main'}catch(e){return 'main'}})();
 const NET={kind:null,me:null,ok:false,list:[],send:()=>{},cbs:[]};
@@ -905,19 +939,6 @@ NET.send=o=>{pend=o;const now=Date.now();if(now-last>=120){last=now;D.set(mine,p
 D.onValue(D.ref(db,'.info/connected'),s=>{NET.ok=!!s.val();if(NET.ok)D.onDisconnect(mine).remove();setStatus()});
 D.onValue(D.ref(db,'maya/'+ROOM+'/p'),s=>{const v=s.val()||{};NET.emit(Object.keys(v).filter(k=>v[k]&&typeof v[k]==='object').map(k=>({id:k,isMe:k===id,presence:v[k]})))});
 addEventListener('pagehide',()=>{try{D.remove(mine)}catch(e){}});return true}catch(e){console.warn('Firebase could not start',e);return false}}
-
-function serverBase(){try{const h=location.hostname;if(location.protocol.startsWith('http')&&h&&(h.endsWith('.onrender.com')||h==='localhost'||h==='127.0.0.1'))return (location.protocol==='https:'?'wss://':'ws://')+location.host}catch(e){}return MAYA_SERVER}
-function netWS(base){if(!base||typeof WebSocket==='undefined')return false;
-NET.kind='ws';let ws=null,pend=null,last=0,tmr=0,retry=1500;const url=base.replace(/\/+$/,'')+'/ws?room='+encodeURIComponent(ROOM);
-const flush=()=>{tmr=0;last=Date.now();if(ws&&ws.readyState===1&&pend)try{ws.send(JSON.stringify({t:'p',p:pend}))}catch(e){}};
-NET.send=o=>{pend=o;const now=Date.now();if(now-last>=100)flush();else if(!tmr)tmr=setTimeout(flush,100-(now-last))};
-const open=()=>{try{ws=new WebSocket(url)}catch(e){setTimeout(open,retry);return}
-ws.onmessage=ev=>{let m;try{m=JSON.parse(ev.data)}catch(e){return}if(!m||typeof m!=='object')return;
-if(m.t==='hello'){NET.me=String(m.id);NET.ok=true;retry=1500;setStatus();flush()}
-else if(m.t==='peers'&&Array.isArray(m.list))NET.emit(m.list.filter(p=>p&&p.id!=null).map(p=>({id:String(p.id),isMe:String(p.id)===NET.me,presence:p.p&&typeof p.p==='object'?p.p:{}})));
-else if(m.t==='full'){NET.full=true;NET.ok=false;setStatus()}};
-ws.onclose=()=>{const was=NET.ok;NET.ok=false;if(was)NET.emit([]);setStatus();if(!NET.full){setTimeout(open,retry);retry=Math.min(15000,retry*2)}};ws.onerror=()=>{}};
-open();addEventListener('pagehide',()=>{try{ws&&ws.close()}catch(e){}});return true}
 
 const r1=v=>Math.round(v*10)/10;
 const MP={joined:Date.now(),seq:0,acts:[],tags:[],seen:{},tagSeen:new Set(),tagged:{},hostId:null,remote:[]};
@@ -966,7 +987,7 @@ while(logEl.children.length>80)logEl.firstChild.remove();logEl.scrollTop=logEl.s
 if(keep&&cls!=='sys'){CHIST.push({n:name,x:text,me:cls==='me',t:Date.now()});CHIST=CHIST.slice(-60);saveHist()}}
 if(CHIST.length){CHIST.forEach(h=>addLine(h.n,h.x,'old',false));addLine('','— earlier chat —','sys',false)}
 function setStatus(){if(typeof NET==='undefined')return;const n=CH.others.size,el=$('chatN');el.className=NET.ok?'on':'';
-el.lastChild.textContent=!NET.kind?(FIREBASE_CONFIG?'offline — trying to connect':'single player (no server set up)'):!NET.ok?(NET.full?'server is full, playing alone':NET.kind==='ws'?'waking up the server… (up to 1 min)':'connecting…'):n?(n+1)+' players'+(MP.host()?' · you are host':''):'only you — share the game link';}
+el.lastChild.textContent=!NET.kind?(FIREBASE_CONFIG?'offline — trying to connect':'single player (no server set up)'):!NET.ok?'connecting…':n?(n+1)+' players'+(MP.host()?' · you are host':''):'only you — share the game link';}
 function bubble(o,text){if(!o)return;const u=o.userData;if(u.bub)o.remove(u.bub);const t=text.length>22?text.slice(0,21)+'…':text;
 const b=label(t,'rgba(20,40,70,.9)');b.position.y=7.4;b.scale.set(8,2,1);o.add(b);u.bub=b;u.bubT=6}
 function sendChat(){const text=clean(chatI.value,120);if(!text)return;const now=Date.now();if(now-CH.last<700){say('Slow down a little',1.5);return}
@@ -976,6 +997,7 @@ $('chatF').addEventListener('submit',e=>{e.preventDefault();sendChat();chatI.blu
 chatI.addEventListener('focus',()=>{for(const k in keys)keys[k]=false});
 chatI.addEventListener('keydown',e=>{if(e.key==='Escape'){chatI.blur();e.preventDefault()}});
 addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName!=='INPUT'&&e.target.tagName!=='BUTTON'&&S.started){$('chat').classList.remove('min');$('chatX').textContent='Hide';$('chatX').setAttribute('aria-expanded','true');chatI.focus();e.preventDefault()}});
+if(window.matchMedia&&(matchMedia('(pointer:coarse)').matches||matchMedia('(max-width:760px)').matches)){$('chat').classList.add('min');$('chatX').textContent='Show';$('chatX').setAttribute('aria-expanded','false')}
 $('chatX').onclick=()=>{const m=$('chat').classList.toggle('min');$('chatX').textContent=m?'Show':'Hide';$('chatX').setAttribute('aria-expanded',String(!m))};
 function pushPresence(force){if(!NET.kind||!S.started)return;const now=performance.now();if(!force&&now-CH.pT<125)return;CH.pT=now;
 const o={n:clean(S.pname||'You',12),o:S.outfit,x:r1(player.x),z:r1(player.z),y:Math.round((player.yaw||0)*100)/100,
@@ -1001,7 +1023,7 @@ let chatLast=performance.now();(function chatLoop(t){const dt=Math.min(0.1,(t-ch
 setStatus();
 NET.on(list=>{const ids=new Set();for(const p of list){if(p.isMe)continue;ids.add(p.id);syncPeer({peer:p.id,presence:p.presence})}for(const id of [...CH.others.keys()])if(!ids.has(id))dropPeer(id);
 MP.remote=[...CH.others.entries()].map(([id,r])=>({x:r.x,z:r.z,lit:r.lit,ghost:r.g,obj:r.obj,remote:id,name:r.name}))});
-(async()=>{let ok=false;if(FIREBASE_CONFIG)ok=await netFirebase(FIREBASE_CONFIG);if(!ok)ok=await netRoom();if(!ok)ok=netWS(serverBase());setStatus();pushPresence(true)})();
+(async()=>{let ok=false;if(FIREBASE_CONFIG)ok=await netFirebase(FIREBASE_CONFIG);if(!ok)ok=await netRoom();setStatus();pushPresence(true)})();
 
 /* ---- horror mini-games ---- */
 const MG={open:null,cd:{},hs:null};
