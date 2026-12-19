@@ -49,6 +49,23 @@ Your gold, diamonds, costumes and food save in your browser every few seconds. "
 
 One day lasts 15 minutes: dawn 1 min, day 10, dusk 1, night 3.
 
-## Note
+## Multiplayer server
 
-Live chat and seeing other players only work when the game is opened inside Claude. On GitHub Pages the rest of the game works fully on its own.
+Everyone who opens the game link plays in the same village: you see each other, chat, and share the bonfire, the store and the ghost. Add `?room=yourname` to the link to give your group its own village.
+
+The game page stays on GitHub Pages. A small server on Render (`server.js`) passes players' moves and chat between them.
+
+### Put the server online (Render, free)
+
+1. On render.com click **New → Web Service** and pick this **MAYA-VILLAGE** repository.
+2. Fill in: Name `maya-village`, Runtime **Node**, Build command `npm install`, Start command `npm start`, Instance type **Free**.
+3. Click **Create Web Service** and wait 2–3 minutes.
+4. If Render's address is not `https://maya-village.onrender.com`, change `MAYA_SERVER` near the multiplayer part of `index.html` to your address, starting with `wss://` instead of `https://`.
+
+The Render address also works as a game link by itself. `/health` on it shows how many players are online.
+
+Good to know: the free server sleeps after about 15 minutes with no players. The first player then waits 30–60 seconds while the chat box says "waking up the server".
+
+### Before you share it widely
+
+Chat is not moderated, and anyone with the link can join. The server allows 60 players at once (change `MAX_PLAYERS` in `server.js`), limits how fast each player can send, and caps message size. Nothing is saved on the server.
