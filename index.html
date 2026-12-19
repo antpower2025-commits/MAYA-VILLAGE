@@ -174,7 +174,7 @@ input{font:16px Inter,sans-serif;min-height:44px;border-radius:12px;border:1px s
 <span>Cycle</span><span>Dawn 1 min · Day 10 · Dusk 1 · Night 3 = 15 min</span>
 </div>
 <button id="closeH" type="button">Back to the game</button>
-<p style="margin:12px 0 0;font-size:13px;opacity:.8">Your progress saves on this device every few seconds.</p><button id="resetB" type="button" style="margin-top:8px;background:transparent">Start over (delete my progress)</button>
+<p style="margin:12px 0 0;font-size:13px;opacity:.8">Your progress saves every few seconds, on this device and (inside Claude) to your Claude account, so it follows you to other devices.</p><button id="resetB" type="button" style="margin-top:8px;background:transparent">Start over (delete my progress)</button>
 </div>
 </div>
 
@@ -380,7 +380,7 @@ OB.push({x:cx,z:cz,w:10.4,d:10.4});hut(-122,148,0.3);hut(-80,196,2.8);hut(-124,1
 placeLabel('Sunken stepwell',cx,8,cz-14)}
 const guard={name:'Stepwell ghost',x:-100,z:170,obj:null,active:false,ang:0,yaw:0};
 function guardStep(dt,p,now){const on=p==='Dusk'||p==='Night';if(!guard.obj)guard.obj=makeGhost(1.15,null);if(on!==guard.active){guard.active=on;guard.obj.visible=on;if(!on){guard.x=-100;guard.z=170}}
-if(!on)return;let best=null,bd=46;for(const e of ents){if(!huntable(e))continue;const d=Math.hypot(e.x-(-100),e.z-170);if(d<bd){bd=d;best=e}}
+if(!on)return;let best=null,bd=46;for(const e of allEnts()){if(!huntable(e))continue;const d=Math.hypot(e.x-(-100),e.z-170);if(d<bd){bd=d;best=e}}
 if(best){stepToward(guard,best.x,best.z,13.5,dt);if(Math.hypot(best.x-guard.x,best.z-guard.z)<2.2)kill(best,guard)}
 else{guard.ang+=dt*0.35;stepToward(guard,-100+Math.cos(guard.ang)*17,170+Math.sin(guard.ang)*17,7,dt)}
 guard.obj.position.set(guard.x,1+Math.sin(now/380)*0.5,guard.z);guard.obj.rotation.y=guard.yaw||0;animGhost(guard.obj,now)}
@@ -519,8 +519,8 @@ let tpCd=0;
 function cryptStep(dt,now){tpCd-=dt;
 if(S.started&&tpCd<=0)for(const c of CRYPTS){if(Math.hypot(player.x-c.down.x,player.z-c.down.z)<1.6){player.x=c.inn.x;player.z=c.inn.z;tpCd=1.5;marker.visible=false;say('You go down into the '+c.n+'… bring a candle',3);break}
 if(Math.hypot(player.x-c.up.x,player.z-c.up.z)<1.6){player.x=c.out.x;player.z=c.out.z;tpCd=1.5;marker.visible=false;say('Back in the open air',2);break}}
-if(!lurk.obj){lurk.obj=makeGhost(1,null);lurk.obj.visible=true}const C=CRYPTS[1];let best=null,bd=60;
-for(const e of ents){if(!huntable(e)||cryptAt(e.x,e.z)!==C)continue;const d=Math.hypot(e.x-lurk.x,e.z-lurk.z);if(d<bd){bd=d;best=e}}
+if(!lurk.obj){lurk.obj=makeGhost(1,null);lurk.obj.visible=true}const C=CRYPTS[1];if(!MP.host()){lurk.obj.position.set(lurk.x,1+Math.sin(now/400)*0.4,lurk.z);lurk.obj.rotation.y=lurk.yaw||0;animGhost(lurk.obj,now);return}let best=null,bd=60;
+for(const e of allEnts()){if(!huntable(e)||cryptAt(e.x,e.z)!==C)continue;const d=Math.hypot(e.x-lurk.x,e.z-lurk.z);if(d<bd){bd=d;best=e}}
 if(best){stepToward(lurk,best.x,best.z,11,dt);if(Math.hypot(best.x-lurk.x,best.z-lurk.z)<2.2)kill(best,lurk)}
 else{if(Math.hypot(lurk.wx-lurk.x,lurk.wz-lurk.z)<2){lurk.wx=C.x0+6+Math.random()*(C.x1-C.x0-12);lurk.wz=C.z0+6+Math.random()*(C.z1-C.z0-12)}stepToward(lurk,lurk.wx,lurk.wz,5,dt)}
 lurk.x=Math.max(C.x0+2,Math.min(C.x1-2,lurk.x));lurk.z=Math.max(C.z0+2,Math.min(C.z1-2,lurk.z));
@@ -711,22 +711,22 @@ function spawnBig(){big.active=true;big.obj.visible=true;if(S.curse){big.x=168;b
 function onPhase(p){if(p==='Dusk'){bots.forEach(b=>b.forget=Math.random()<0.25);bell();musicStart();say(S.curse?'The curse! The ghost rises early from the temple!':'The bell rings! Gather at the bonfire, light a candle or go inside',4);if(S.curse){spawnBig();scream()}}
 if(p==='Night'){if(!big.active)spawnBig();S.nights++;scream();say('Night has fallen. The ghost is awake',4)}
 if(p==='Dawn'){big.active=false;big.obj.visible=false;bots.forEach(b=>b.forget=false);S.curse=false;S.lantern=false;lantern.visible=false;if(S.t<5)S.day++;revive();musicStop();say('Dawn. The ghosts fade away',3)}}
-function kill(e,by){e.ghost=true;setLit(e,false);e.obj.visible=false;if(!e.gobj)e.gobj=makeGhost(0.8,e.isPlayer?'You (ghost)':e.name);e.gobj.visible=true;e.dest=null;if(e.isPlayer)work=null;scream();
+function kill(e,by){if(e.remote){MP.tag(e.remote,'kill');return}e.ghost=true;setLit(e,false);e.obj.visible=false;if(!e.gobj)e.gobj=makeGhost(0.8,e.isPlayer?'You (ghost)':e.name);e.gobj.visible=true;e.dest=null;if(e.isPlayer)work=null;scream();
 if(e.isPlayer)say('You died… and rose as a ghost!',4);else say((by===player?'You turned ':'The ghost turned ')+e.name+' into a ghost!',3)}
 function revive(){for(const e of ents)if(e.ghost){e.ghost=false;e.gobj.visible=false;e.obj.visible=true;e.x=80+(Math.random()*8-4);e.z=-30}}
 
 let work=null;
 function doWork(k){const z=zones[k];
 if(k==='shop'){if(S.food<3){say('You need 3 food for a candle');return false}S.food-=3;S.candles++;say('+1 candle');return false}
-if(k==='store'){if(!S.food){say('You have no food to store');return false}S.vfood+=S.food;say('Stored '+S.food+' food');S.food=0;return false}
-if(k==='fire'){if(S.candles<=0){say('You have no candles to add');return false}S.candles--;B.fuel+=60;say('Added a candle to the bonfire (+1 min)');return false}
-if(k==='chest'){const L=loot.find(l=>l.t==='chest');if(!L.on){say('The chest is empty. It refills in '+fmt(L.left));return false}L.on=false;L.left=180;L.obj.visible=false;S.gold+=30;S.dia+=2;S.curse=true;chime();say('+30 gold, +2 diamonds… you feel a curse settle on you',4);return false}
+if(k==='store'){if(!S.food){say('You have no food to store');return false}S.vfood+=S.food;MP.act('store',{n:S.food});say('Stored '+S.food+' food');S.food=0;return false}
+if(k==='fire'){if(S.candles<=0){say('You have no candles to add');return false}S.candles--;B.fuel+=60;MP.act('fire');say('Added a candle to the bonfire (+1 min)');return false}
+if(k==='chest'){const L=loot.find(l=>l.t==='chest');if(!L.on){say('The chest is empty. It refills in '+fmt(L.left));return false}L.on=false;L.left=180;L.obj.visible=false;S.gold+=30;S.dia+=2;S.curse=true;MP.act('loot',{i:loot.indexOf(L)});MP.act('curse');chime();say('+30 gold, +2 diamonds… you feel a curse settle on you',4);return false}
 let g=z.gain;if(g<0){g=Math.random()<0.3?0:1+Math.floor(Math.random()*3);say(g?'Caught '+g+' fish!':'Nothing bit this time',1.5)}else say('+'+g+' food',1.2);S.food+=g;return true}
 function action(){if(!S.started||player.ghost||MG.open)return;if(work)return;const k=zoneAt(player);{const m=mgAt(player);if(m&&!k){mgStart(m);return}}
 if(!k){say(atDoor(player)?'You are safe at the house':'Nothing to do here. Click a field, the pen, the dock, the workshop, the store, the bonfire or the chest');return}work={k,p:0};player.dest=null}
 function storeKey(c){if(!S.started||player.ghost||!inZone(player,'store'))return;
-if(c==='t'){const n=Math.min(3,Math.floor(S.vfood));if(!n)return say('The store is empty');S.vfood-=n;S.food+=n;say('Took '+n+' food')}
-if(c==='l'){if(S.lantern)return say('The door lantern is already lit tonight');if(S.candles<2)return say('A door lantern needs 2 candles');S.candles-=2;S.lantern=true;lantern.visible=true;say('Door lantern lit until dawn: the ghost eats half as much')}}
+if(c==='t'){const n=Math.min(3,Math.floor(S.vfood));if(!n)return say('The store is empty');S.vfood-=n;S.food+=n;MP.act('take',{n});say('Took '+n+' food')}
+if(c==='l'){if(S.lantern)return say('The door lantern is already lit tonight');if(S.candles<2)return say('A door lantern needs 2 candles');S.candles-=2;S.lantern=true;MP.act('lan');lantern.visible=true;say('Door lantern lit until dawn: the ghost eats half as much')}}
 function toggleCandle(){if(!S.started||player.ghost)return;if(player.lit){setLit(player,false);say('Candle put out ('+Math.ceil(S.burn)+' s left in it)');return}
 if(S.burn<=0){if(S.candles<=0)return say('No candles! Trade 3 food at the workshop');S.candles--;S.burn=90}setLit(player,true)}
 
@@ -802,16 +802,16 @@ const arrived=walkTo(b,routeTo(b,botTarget(b,p)),12,dt);
 if(arrived&&(p==='Day'||p==='Dawn')){if(b.carry>=6&&inZone(b,'store')){S.vfood+=b.carry;b.carry=0}else if(inZone(b,b.work)){b.working=true;if(Math.random()<dt*0.35)b.carry+=zones[b.work].gain}}
 const night=p==='Night'||p==='Dusk';const wantLit=night&&!atDoor(b)&&!b.forget&&!inFire(b);if(wantLit!==b.lit)setLit(b,wantLit)}
 
-function nearestPrey(h,range){let best=null,bd=range;for(const e of ents){if(!huntable(e)||e===h)continue;const d=Math.hypot(e.x-h.x,e.z-h.z);if(d<bd){bd=d;best=e}}return[best,bd]}
+function nearestPrey(h,range){let best=null,bd=range;for(const e of allEnts()){if(!huntable(e)||e===h)continue;const d=Math.hypot(e.x-h.x,e.z-h.z);if(d<bd){bd=d;best=e}}return[best,bd]}
 function stepToward(h,tx,tz,spd,dt){if(B.lit){const fd=Math.hypot(h.x-FX,h.z-FZ);if(fd<20*B.f+2){tx=h.x+(h.x-FX);tz=h.z+(h.z-FZ)}}
 const dx=tx-h.x,dz=tz-h.z,L=Math.hypot(dx,dz);if(L>0.3){const s=Math.min(L,spd*dt);h.x+=dx/L*s;h.z+=dz/L*s;h.yaw=Math.atan2(dx,dz)}h.x=Math.max(-230,Math.min(230,h.x));h.z=Math.max(-230,Math.min(230,h.z));return L}
 function hunt(h,spd,dt){const[pr,d]=nearestPrey(h,1e9);
 if(pr){stepToward(h,pr.x,pr.z,spd,dt);if(d<2.2&&huntable(pr))kill(pr,h)}else{if(h.wx==null||Math.hypot(h.wx-h.x,h.wz-h.z)<3){h.wx=-90+Math.random()*180;h.wz=-90+Math.random()*180}stepToward(h,h.wx,h.wz,spd*0.6,dt)}}
 function bigStep(dt){if(!big.active)return;const spd=15.5+S.nights*0.5;big.cd-=dt;big.eating=false;
 const[pr]=nearestPrey(big,1e9);if(pr)return hunt(big,spd,dt);
-let lt=null,ld=40;for(const e of ents)if(!e.ghost&&e.lit&&!inFire(e)&&!atDoor(e)){const d=Math.hypot(e.x-big.x,e.z-big.z);if(d<ld){ld=d;lt=e}}
+let lt=null,ld=40;for(const e of allEnts())if(!e.ghost&&e.lit&&!inFire(e)&&!atDoor(e)){const d=Math.hypot(e.x-big.x,e.z-big.z);if(d<ld){ld=d;lt=e}}
 if(lt){const dx=lt.x-big.x,dz=lt.z-big.z,L=Math.hypot(dx,dz);big.yaw=Math.atan2(dx,dz);
-if(big.cd<=0&&L<4){setLit(lt,false);if(lt.isPlayer){S.burn=0;say('The ghost blew out your candle! RUN!',3)}else lt.forget=true;scream();big.cd=18}
+if(big.cd<=0&&L<4){if(lt.remote)MP.tag(lt.remote,'blow');else setLit(lt,false);if(lt.isPlayer){S.burn=0;say('The ghost blew out your candle! RUN!',3)}else lt.forget=true;scream();big.cd=18}
 else{const want=big.cd>0?9:2;const s=(L>want?1:-0.6)*spd*0.7*dt;big.x+=dx/L*s;big.z+=dz/L*s}return}
 if(S.vfood>0&&phaseOf(S.t)==='Night'){const L=stepToward(big,SX,SZ+6,spd*0.8,dt);if(L<3){big.eating=true;S.vfood=Math.max(0,S.vfood-dt*S.speed*(S.lantern?0.25:0.5));
 big.eatMsg-=dt;if(big.eatMsg<=0){big.eatMsg=20;say('The ghost is eating the village store!',3)}}return}
@@ -836,18 +836,18 @@ move(player,mx/L*base*dt,mz/L*base*dt);player.yaw=Math.atan2(mx,mz);player.movin
 else if(player.dest){if(walkTo(player,player.ghost?player.dest:routeTo(player,player.dest),base,dt)&&Math.hypot(player.dest.x-player.x,player.dest.z-player.z)<1.2){const act=player.dest.act;player.dest=null;marker.visible=false;if(act)action()}}
 else player.moving=false;
 if(!run)S.sta=Math.min(100,S.sta+15*dt)}
-if(player.ghost){for(const e of ents)if(e!==player&&huntable(e)&&Math.hypot(e.x-player.x,e.z-player.z)<2.4)kill(e,player)}
+if(player.ghost){for(const e of allEnts())if(e!==player&&huntable(e)&&Math.hypot(e.x-player.x,e.z-player.z)<2.4)kill(e,player)}
 if(work){work.p+=dt;player.working=true;if(work.p>=zones[work.k].time){const again=doWork(work.k);work=again&&inZone(player,work.k)?{k:work.k,p:0}:null}}else player.working=false;
 if(player.lit){S.burn-=dt*S.speed;if(Math.abs(player.x-riverX(player.z))<14&&p==='Night'&&Math.random()<dt*0.04){S.burn=0;say('A gust of wind blew out your candle!',3)}
 if(S.burn<=0){S.burn=0;setLit(player,false);say(S.candles?'Candle burnt out. Press Q to light another':'Your last candle burnt out! Get to the bonfire or a house!',3)}}
-if(S.started&&!player.ghost)for(const L of loot){if(!L.on||L.t==='chest')continue;if(Math.hypot(player.x-L.x,player.z-L.z)<2.6){L.on=false;L.left=180;L.obj.visible=false;chime();
+if(S.started&&!player.ghost)for(const L of loot){if(!L.on||L.t==='chest')continue;if(Math.hypot(player.x-L.x,player.z-L.z)<2.6){L.on=false;L.left=180;L.obj.visible=false;chime();MP.act('loot',{i:loot.indexOf(L)});
 if(L.t==='gold'){const g=L.v[0]+Math.floor(Math.random()*(L.v[1]-L.v[0]+1));S.gold+=g;say('+'+g+' gold',1.5)}else if(L.t==='bigchest'){S.gold+=40;S.dia+=5;say('The forest chest! +40 gold, +5 diamonds!',3)}else{S.dia++;say('+1 diamond!',1.5)}}}
-for(const L of loot){if(L.on){L.obj.rotation.y+=dt;continue}L.left-=dt*S.speed;if(L.left<=0){L.on=true;L.obj.visible=true}}
-bots.forEach(b=>stepBot(b,dt,p));
-B.here=ents.filter(e=>!e.ghost&&e.obj&&Math.hypot(e.x-FX,e.z-FZ)<12).length;B.lit=B.fuel>0&&B.here>=3;if(B.lit)B.fuel=Math.max(0,B.fuel-dt*S.speed);B.f=B.lit?Math.max(0.3,Math.min(1,B.fuel/15)):1;
+const H=MP.host();for(const L of loot){if(L.on){L.obj.rotation.y+=dt;continue}if(!H)continue;L.left-=dt*S.speed;if(L.left<=0){L.on=true;L.obj.visible=true}}
+if(H)bots.forEach(b=>stepBot(b,dt,p));else clientStep(dt,now);
+if(H){B.here=allEnts().filter(e=>!e.ghost&&e.obj&&Math.hypot(e.x-FX,e.z-FZ)<12).length;B.lit=B.fuel>0&&B.here>=3;if(B.lit)B.fuel=Math.max(0,B.fuel-dt*S.speed);B.f=B.lit?Math.max(0.3,Math.min(1,B.fuel/15)):1}
 fireLight.intensity=B.lit?(3.2+Math.sin(now/90)*0.4+Math.random()*0.3)*B.f:0;fireLight.distance=48*B.f;flames.forEach((f,i)=>{f.visible=B.lit;f.scale.setScalar(0.4+0.6*B.f);f.scale.y=(1+Math.sin(now/(70+i*13)+i)*0.25)*(0.4+0.6*B.f);f.rotation.y+=dt*(1+i*0.3)});
 sacks.count=Math.min(36,Math.ceil(S.vfood/5));
-bigStep(dt);guardStep(dt,p,now);cryptStep(dt,now);seekStep(dt,now);drawMini(dt,p);
+if(H){bigStep(dt);guardStep(dt,p,now)}cryptStep(dt,now);seekStep(dt,now);drawMini(dt,p);
 flick+=dt*14;
 const hunters=[big.active?big:null,guard.active?guard:null,lurk.obj?lurk:null,...ents.filter(e=>e.ghost)].filter(Boolean);
 for(const e of ents){if(!e.obj)continue;const o=e.obj,u=o.userData;
@@ -883,6 +883,63 @@ else if(z){h.style.display='block';$('hintT').textContent=z==='store'?'E: store 
 else if(S.started&&p==='Night'&&!player.ghost&&!player.lit&&!atDoor(player)&&!inFire(player)){h.style.display='block';$('hintT').textContent='You are in the dark! Press Q for a candle or run to the bonfire';$('work').style.display='none'}
 else{const L=S.started&&!player.ghost&&loot.find(l=>!l.on&&l.t!=='chest'&&Math.hypot(player.x-l.x,player.z-l.z)<5);if(L){h.style.display='block';$('hintT').textContent='Empty. Refills in '+fmt(L.left);$('work').style.display='none'}else h.style.display='none'}}
 
+/* ==== MULTIPLAYER: one shared world ====
+   Inside Claude it connects by itself. On GitHub (or any website), paste your
+   Firebase web config below to play online together. Add ?room=yourname to the
+   link to give your group its own world. */
+const FIREBASE_CONFIG = null; // e.g. {apiKey:"…",authDomain:"…",databaseURL:"https://…firebasedatabase.app",projectId:"…",appId:"…"}
+const ROOM=(()=>{try{const r=new URLSearchParams(location.search).get('room');return r&&/^[a-z0-9_-]{1,24}$/i.test(r)?r.toLowerCase():'main'}catch(e){return 'main'}})();
+const NET={kind:null,me:null,ok:false,list:[],send:()=>{},cbs:[]};
+NET.on=f=>NET.cbs.push(f);
+NET.emit=list=>{NET.list=list;NET.cbs.forEach(f=>{try{f(list)}catch(e){}})};
+async function netRoom(){let room=null;try{room=await window.claude?.use?.('room')}catch(e){}if(!room)return false;
+NET.kind='claude';NET.send=o=>room.presence(o).catch(()=>{});
+room.onConnection(c=>{NET.ok=c;setStatus()},()=>{NET.ok=false;NET.kind=null;setStatus()});
+room.onPeers(ch=>{const me=ch.peers.find(p=>p.sameTab);if(me)NET.me=me.peer;NET.emit(ch.peers.filter(p=>p.kind==='viewer').map(p=>({id:p.peer,isMe:!!p.sameTab,presence:p.presence||{}})))},()=>{NET.ok=false;NET.kind=null;setStatus()});
+NET.ok=room.connected();return true}
+async function netFirebase(cfg){try{const V='10.12.2',A=await import('https://www.gstatic.com/firebasejs/'+V+'/firebase-app.js'),D=await import('https://www.gstatic.com/firebasejs/'+V+'/firebase-database.js');
+const app=A.initializeApp(cfg),db=D.getDatabase(app),id='p'+Math.random().toString(36).slice(2,10),base='maya/'+ROOM+'/p/';const mine=D.ref(db,base+id);
+NET.kind='firebase';NET.me=id;D.onDisconnect(mine).remove();let last=0,pend=null,tmr=0;
+NET.send=o=>{pend=o;const now=Date.now();if(now-last>=120){last=now;D.set(mine,pend).catch(()=>{})}else if(!tmr)tmr=setTimeout(()=>{tmr=0;last=Date.now();D.set(mine,pend).catch(()=>{})},120)};
+D.onValue(D.ref(db,'.info/connected'),s=>{NET.ok=!!s.val();if(NET.ok)D.onDisconnect(mine).remove();setStatus()});
+D.onValue(D.ref(db,'maya/'+ROOM+'/p'),s=>{const v=s.val()||{};NET.emit(Object.keys(v).filter(k=>v[k]&&typeof v[k]==='object').map(k=>({id:k,isMe:k===id,presence:v[k]})))});
+addEventListener('pagehide',()=>{try{D.remove(mine)}catch(e){}});return true}catch(e){console.warn('Firebase could not start',e);return false}}
+
+const r1=v=>Math.round(v*10)/10;
+const MP={joined:Date.now(),seq:0,acts:[],tags:[],seen:{},tagSeen:new Set(),tagged:{},hostId:null,remote:[]};
+MP.host=()=>!NET.ok||!NET.me||MP.hostId===null||MP.hostId===NET.me;
+MP.act=(a,d)=>{if(MP.host())return;MP.acts.push(Object.assign({s:++MP.seq,a},d||{}));MP.acts=MP.acts.slice(-12);pushPresence(true)};
+MP.tag=(to,t)=>{const now=performance.now()/1000;if(MP.tagged[to+t]>now)return;MP.tagged[to+t]=now+5;MP.tags.push({to,t,id:++MP.seq});MP.tags=MP.tags.slice(-8);pushPresence(true)};
+function allEnts(){return MP.remote.length?ents.concat(MP.remote):ents}
+function worldState(){return{t:r1(S.t),sp:S.speed,d:S.day,n:S.nights,c:S.curse?1:0,ln:S.lantern?1:0,vf:r1(S.vfood),f:r1(B.fuel),bh:B.here,
+bg:[big.active?1:0,r1(big.x),r1(big.z),r1(big.yaw||0),big.eating?1:0],gd:[guard.active?1:0,r1(guard.x),r1(guard.z)],lk:[r1(lurk.x),r1(lurk.z)],
+b:bots.map(b=>[r1(b.x),r1(b.z),r1(b.yaw||0),b.ghost?1:0,b.lit?1:0,b.working?1:0,b.moving?1:0]),lo:loot.map(L=>L.on?0:Math.max(1,Math.ceil(L.left)))}}
+function applyWorld(w){if(!w||typeof w!=='object')return;const N=(v,d)=>Number.isFinite(+v)?+v:d;
+const t=N(w.t,S.t);if(Math.abs(t-S.t)>1.5)S.t=t;S.speed=[1,5,20].includes(w.sp)?w.sp:1;S.day=N(w.d,S.day);S.nights=N(w.n,S.nights);S.curse=!!w.c;
+if(S.lantern!==!!w.ln){S.lantern=!!w.ln;lantern.visible=S.lantern}S.vfood=Math.max(0,N(w.vf,S.vfood));B.fuel=Math.max(0,N(w.f,B.fuel));B.here=N(w.bh,0);
+if(Array.isArray(w.bg)){const on=!!w.bg[0];if(on!==big.active){big.active=on;big.obj.visible=on}big.nx=N(w.bg[1],big.x);big.nz=N(w.bg[2],big.z);big.yaw=N(w.bg[3],0);big.eating=!!w.bg[4]}
+if(Array.isArray(w.gd)){guard.active=!!w.gd[0];guard.nx=N(w.gd[1],guard.x);guard.nz=N(w.gd[2],guard.z)}
+if(Array.isArray(w.lk)){lurk.nx=N(w.lk[0],lurk.x);lurk.nz=N(w.lk[1],lurk.z)}
+if(Array.isArray(w.b))w.b.forEach((a,i)=>{const b=bots[i];if(!b||!Array.isArray(a))return;b.nx=N(a[0],b.x);b.nz=N(a[1],b.z);b.yaw=N(a[2],0);b.working=!!a[5];b.moving=!!a[6];
+const g=!!a[3];if(g!==b.ghost){if(g){b.ghost=true;setLit(b,false);b.obj.visible=false;if(!b.gobj)b.gobj=makeGhost(0.8,b.name);b.gobj.visible=true}else{b.ghost=false;if(b.gobj)b.gobj.visible=false;b.obj.visible=true}}
+if(!b.ghost&&!!a[4]!==b.lit)setLit(b,!!a[4])});
+if(Array.isArray(w.lo))w.lo.forEach((v,i)=>{const L=loot[i];if(!L)return;const on=!v;L.left=N(v,0);if(on!==L.on){L.on=on;L.obj.visible=on}})}
+function clientStep(dt,now){const k=Math.min(1,dt*10),lerp=o=>{if(o.nx!=null){o.x+=(o.nx-o.x)*k;o.z+=(o.nz-o.z)*k}};
+lerp(big);lerp(guard);lerp(lurk);bots.forEach(lerp);B.lit=B.fuel>0&&B.here>=3;B.f=B.lit?Math.max(0.3,Math.min(1,B.fuel/15)):1;
+if(guard.active&&!guard.obj)guard.obj=makeGhost(1.15,null);if(guard.obj){guard.obj.visible=guard.active;if(guard.active){guard.obj.position.set(guard.x,1+Math.sin(now/380)*0.5,guard.z);animGhost(guard.obj,now)}}}
+function processActs(list){const live=new Set();for(const p of list){if(p.isMe)continue;live.add(p.id);const acts=Array.isArray(p.presence.a)?p.presence.a:[];let last=MP.seen[p.id]||0;
+for(const a of acts){if(!a||!(a.s>last))continue;last=a.s;
+if(a.a==='loot'){const L=loot[a.i|0];if(L&&L.on){L.on=false;L.left=180;L.obj.visible=false}}
+else if(a.a==='fire')B.fuel=Math.min(3600,B.fuel+60);else if(a.a==='store')S.vfood+=Math.max(0,Math.min(500,+a.n||0));
+else if(a.a==='take')S.vfood=Math.max(0,S.vfood-Math.max(0,Math.min(3,+a.n||0)));else if(a.a==='lan'){S.lantern=true;lantern.visible=true}else if(a.a==='curse')S.curse=true}
+MP.seen[p.id]=last}for(const id in MP.seen)if(!live.has(id))delete MP.seen[id]}
+function readTags(list){for(const p of list){if(p.isMe||!Array.isArray(p.presence.k))continue;for(const t of p.presence.k){if(!t||t.to!==NET.me)continue;const key=p.id+'|'+t.id;if(MP.tagSeen.has(key))continue;MP.tagSeen.add(key);
+if(t.t==='kill'&&!player.ghost&&S.started){kill(player,{name:'Ghost'})}else if(t.t==='blow'&&player.lit){S.burn=0;setLit(player,false);scream();say('The ghost blew out your candle! RUN!',3)}}}}
+NET.on(list=>{let best=null;for(const p of list){const j=+p.presence.j;if(!Number.isFinite(j))continue;if(!best||j<best.j||(j===best.j&&p.id<best.id))best={j,id:p.id}}
+const wasHost=MP.host();MP.hostId=best?best.id:null;const host=MP.host();
+if(!host){const hp=list.find(p=>p.id===MP.hostId);if(hp)applyWorld(hp.presence.w)}else processActs(list);readTags(list);
+if(wasHost!==host&&S.started)say(host?'You are now the host: the world runs on your device':'Joined the shared world',2.5);setStatus()});
+
 /* ---- live chat + other players (room presence) ---- */
 const CH={room:null,mine:[],seen:new Set(),others:new Map(),names:new Map(),last:0,pT:0,nid:0};
 const logEl=$('chatLog'),chatI=$('chatI');
@@ -894,8 +951,8 @@ if(name){const b=document.createElement('b');b.textContent=name+':';li.append(b)
 while(logEl.children.length>80)logEl.firstChild.remove();logEl.scrollTop=logEl.scrollHeight;
 if(keep&&cls!=='sys'){CHIST.push({n:name,x:text,me:cls==='me',t:Date.now()});CHIST=CHIST.slice(-60);saveHist()}}
 if(CHIST.length){CHIST.forEach(h=>addLine(h.n,h.x,'old',false));addLine('','— earlier chat —','sys',false)}
-function setStatus(){const n=CH.others.size,el=$('chatN');el.className=CH.room&&CH.room.connected()?'on':'';
-el.lastChild.textContent=!CH.room?'only you (offline)':n?(n+1)+' players here':'only you — share the game link';}
+function setStatus(){if(typeof NET==='undefined')return;const n=CH.others.size,el=$('chatN');el.className=NET.ok?'on':'';
+el.lastChild.textContent=!NET.kind?(FIREBASE_CONFIG?'offline — trying to connect':'single player (no server set up)'):!NET.ok?'connecting…':n?(n+1)+' players'+(MP.host()?' · you are host':''):'only you — share the game link';}
 function bubble(o,text){if(!o)return;const u=o.userData;if(u.bub)o.remove(u.bub);const t=text.length>22?text.slice(0,21)+'…':text;
 const b=label(t,'rgba(20,40,70,.9)');b.position.y=7.4;b.scale.set(8,2,1);o.add(b);u.bub=b;u.bubT=6}
 function sendChat(){const text=clean(chatI.value,120);if(!text)return;const now=Date.now();if(now-CH.last<700){say('Slow down a little',1.5);return}
@@ -906,9 +963,9 @@ chatI.addEventListener('focus',()=>{for(const k in keys)keys[k]=false});
 chatI.addEventListener('keydown',e=>{if(e.key==='Escape'){chatI.blur();e.preventDefault()}});
 addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName!=='INPUT'&&e.target.tagName!=='BUTTON'&&S.started){$('chat').classList.remove('min');$('chatX').textContent='Hide';$('chatX').setAttribute('aria-expanded','true');chatI.focus();e.preventDefault()}});
 $('chatX').onclick=()=>{const m=$('chat').classList.toggle('min');$('chatX').textContent=m?'Show':'Hide';$('chatX').setAttribute('aria-expanded',String(!m))};
-function pushPresence(force){if(!CH.room||!S.started)return;const now=performance.now();if(!force&&now-CH.pT<125)return;CH.pT=now;
-CH.room.presence({n:clean(S.pname||'You',12),o:S.outfit,x:Math.round(player.x*10)/10,z:Math.round(player.z*10)/10,y:Math.round((player.yaw||0)*100)/100,
-mv:!!player.moving,l:!!player.lit,g:!!player.ghost,m:CH.mine}).catch(()=>{})}
+function pushPresence(force){if(!NET.kind||!S.started)return;const now=performance.now();if(!force&&now-CH.pT<125)return;CH.pT=now;
+const o={n:clean(S.pname||'You',12),o:S.outfit,x:r1(player.x),z:r1(player.z),y:Math.round((player.yaw||0)*100)/100,
+mv:!!player.moving,l:!!player.lit,g:!!player.ghost,m:CH.mine,j:MP.joined,a:MP.acts,k:MP.tags};if(MP.host()&&NET.ok)o.w=worldState();else if(NET.kind==='claude')o.w=null;NET.send(o)}
 function num(v,lo,hi){v=+v;return Number.isFinite(v)?Math.max(lo,Math.min(hi,v)):0}
 function syncPeer(p){const pr=p.presence||{};if(typeof pr.n!=='string')return;const name=clean(pr.n,12)||'Player';
 const oid=OUT[pr.o]?pr.o:'cloak';let r=CH.others.get(p.peer);
@@ -919,7 +976,7 @@ r.tx=num(pr.x,-300,300);r.tz=num(pr.z,-300,300);r.yaw=num(pr.y,-10,10);r.mv=!!pr
 const ms=Array.isArray(pr.m)?pr.m.slice(-8):[];for(const m of ms){if(!m||typeof m!=='object')continue;const key=p.peer+'|'+clean(m.i,40);
 if(CH.seen.has(key))continue;CH.seen.add(key);const tx=clean(m.x,120);if(!tx)continue;addLine(name,tx);if(Date.now()-num(m.t,0,9e15)<10000)bubble(r.obj,tx)}}
 function dropPeer(peer){const r=CH.others.get(peer);if(!r)return;if(r.obj)scene.remove(r.obj);if(r.gobj)scene.remove(r.gobj);CH.others.delete(peer);addLine('',(r.name||'A player')+' left','sys');setStatus()}
-function chatFrame(dt,now){pushPresence(false);
+function chatFrame(dt,now){pushPresence(false);for(const e of MP.remote){const r=CH.others.get(e.remote);if(r){e.x=r.x;e.z=r.z;e.lit=r.lit;e.ghost=r.g;e.obj=r.obj}}
 for(const u of [player.obj&&player.obj.userData].filter(Boolean))if(u.bub&&(u.bubT-=dt)<=0){player.obj.remove(u.bub);u.bub=null}
 for(const r of CH.others.values()){if(!r.obj)continue;const k=Math.min(1,dt*8);r.x+=(r.tx-r.x)*k;r.z+=(r.tz-r.z)*k;const o=r.obj,u=o.userData;
 o.visible=!r.g;if(r.gobj){r.gobj.visible=r.g;if(r.g){r.gobj.position.set(r.x,0.8+Math.sin(now/350)*0.4,r.z);r.gobj.rotation.y=r.yaw;animGhost(r.gobj,now);r.gobj.userData.gl.intensity=0.8}}
@@ -928,11 +985,9 @@ u.legL.rotation.x=s;u.legR.rotation.x=-s;u.armL.rotation.x=-s;u.armR.rotation.x=
 if(u.bub&&(u.bubT-=dt)<=0){o.remove(u.bub);u.bub=null}}}
 let chatLast=performance.now();(function chatLoop(t){const dt=Math.min(0.1,(t-chatLast)/1000);chatLast=t;try{chatFrame(dt,t)}catch(e){}requestAnimationFrame(chatLoop)})(chatLast);
 setStatus();
-(async()=>{let room=null;try{room=await window.claude?.use?.('room')}catch(e){}
-if(!room){setStatus();return}CH.room=room;
-room.onConnection(()=>setStatus(),()=>{CH.room=null;setStatus()});
-room.onPeers(ch=>{for(const p of ch.joined.concat(ch.updated))if(!p.sameTab&&p.kind==='viewer')syncPeer(p);for(const p of ch.left)dropPeer(p.peer)},()=>{CH.room=null;setStatus()});
-setStatus();pushPresence(true)})();
+NET.on(list=>{const ids=new Set();for(const p of list){if(p.isMe)continue;ids.add(p.id);syncPeer({peer:p.id,presence:p.presence})}for(const id of [...CH.others.keys()])if(!ids.has(id))dropPeer(id);
+MP.remote=[...CH.others.entries()].map(([id,r])=>({x:r.x,z:r.z,lit:r.lit,ghost:r.g,obj:r.obj,remote:id,name:r.name}))});
+(async()=>{let ok=false;if(FIREBASE_CONFIG)ok=await netFirebase(FIREBASE_CONFIG);if(!ok)ok=await netRoom();setStatus();pushPresence(true)})();
 
 /* ---- horror mini-games ---- */
 const MG={open:null,cd:{},hs:null};
@@ -1025,13 +1080,27 @@ const R=RIDDLES[Math.floor(Math.random()*RIDDLES.length)],word=('MAYA').split(''
 const spell=setInterval(()=>{if(MG.open!=='ouija'){clearInterval(spell);return}if(i<word.length){go(word[i++]);tone(300+i*40,0.2,'triangle',0.04);return}clearInterval(spell);
 q.textContent='The spirit asks: "'+R[0]+' What am I?"';const x=$('mgX');R[2].forEach(ans=>{const b=document.createElement('button');b.type='button';b.textContent=ans;b.onclick=()=>answer(ans===R[1]);x.append(b)});x.querySelector('button')?.focus?.()},650);
 function answer(ok){S.ouijaDay=S.day;$('mgX').textContent='';if(ok){go('YES');chime();S.dia++;q.textContent='YES… The spirit is pleased and leaves you a diamond.';setTimeout(()=>mgShow('The Ouija board',wrap,[['Say goodbye',mgClose,1]]),900)}
-else{go('NO');q.textContent='NO… You have angered the spirit.';setTimeout(()=>{mgClose();jumpscare(()=>{S.curse=true;if(big.active){const a=Math.random()*6.3;big.x=player.x+Math.cos(a)*28;big.z=player.z+Math.sin(a)*28;say('The ghost is coming for you NOW!',3)}else say('The spirit curses you: the ghost will rise early tonight',3.5)})},1100)}}}
+else{go('NO');q.textContent='NO… You have angered the spirit.';setTimeout(()=>{mgClose();jumpscare(()=>{S.curse=true;MP.act('curse');if(big.active){const a=Math.random()*6.3;big.x=player.x+Math.cos(a)*28;big.z=player.z+Math.sin(a)*28;say('The ghost is coming for you NOW!',3)}else say('The spirit curses you: the ghost will rise early tonight',3.5)})},1100)}}}
 addEventListener('keydown',e=>{if(!MG.open)return;const k=e.key.toLowerCase();if(k==='e'&&MG.pull){MG.pull();e.preventDefault()}if(MG.arm&&k==='arrowleft'){MG.arm('L');e.preventDefault()}if(MG.arm&&k==='arrowright'){MG.arm('R');e.preventDefault()}});
 
 /* ---- save progress on this device ---- */
 const SAVE_KEY='maya-save-v1';
-function saveData(){return{ouijaDay:S.ouijaDay,t:S.t,day:S.day,food:S.food,vfood:S.vfood,candles:S.candles,burn:S.burn,nights:S.nights,gold:S.gold,dia:S.dia,owned:S.owned,outfit:S.outfit,pname:S.pname,px:player.x,pz:player.z,v:1}}
-function saveNow(){if(!S.started)return;try{localStorage.setItem(SAVE_KEY,JSON.stringify(saveData()))}catch(e){}}
+function saveData(){return{ts:Date.now(),ouijaDay:S.ouijaDay,t:S.t,day:S.day,food:S.food,vfood:S.vfood,candles:S.candles,burn:S.burn,nights:S.nights,gold:S.gold,dia:S.dia,owned:S.owned,outfit:S.outfit,pname:S.pname,px:player.x,pz:player.z,v:1}}
+function saveNow(){if(!S.started)return;try{localStorage.setItem(SAVE_KEY,JSON.stringify(saveData()))}catch(e){}cloudSave()}
+/* ---- account save (like Driftwood Cove): your progress follows your Claude account to any device ---- */
+const cloud={ref:null,ready:false,last:''};
+function cloudState(){return{gold:S.gold,dia:S.dia,owned:S.owned,outfit:S.outfit,pname:S.pname||'',food:S.food,candles:S.candles,ouijaDay:S.ouijaDay||0}}
+function cloudSave(){if(!cloud.ready||!cloud.ref)return;const st=cloudState(),js=JSON.stringify(st);if(js===cloud.last)return;cloud.last=js;try{cloud.ref.set(Object.assign({t:Date.now()},st)).catch(()=>{cloud.last=''})}catch(e){}}
+function cloudMerge(d){if(!d||typeof d!=='object')return;let lt=0;try{lt=+(JSON.parse(localStorage.getItem(SAVE_KEY)||'{}').ts||0)}catch(e){}
+if(!(typeof d.t==='number'&&d.t>lt))return;const n=v=>Number.isFinite(v)&&v>=0?Math.floor(v):0;
+S.gold=n(d.gold);S.dia=n(d.dia);S.food=n(d.food);S.candles=n(d.candles);if(Number.isFinite(d.ouijaDay))S.ouijaDay=d.ouijaDay;
+if(Array.isArray(d.owned))S.owned=[...new Set(['cloak','farmer','fisher','herder',...d.owned.filter(id=>typeof id==='string'&&OUT[id])])];
+if(typeof d.pname==='string'&&d.pname){S.pname=d.pname.slice(0,12);if(!S.started)$('pname').value=S.pname}
+if(typeof d.outfit==='string'&&OUT[d.outfit]&&S.owned.includes(d.outfit)&&d.outfit!==S.outfit)setOutfit(d.outfit);
+if(S.started)say('Progress loaded from your account: '+S.gold+' gold, '+S.dia+' diamonds',3)}
+(async()=>{try{if(!window.claude||!window.claude.use)return;const[db,user]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);if(!db||!user)return;
+const id=await user.id();if(!id)return;cloud.ref=db.doc('data/users/'+id+'/maya');
+cloud.ref.onSnapshot(snap=>{if(cloud.ready||(snap.metadata&&snap.metadata.fromCache))return;if(snap.exists)cloudMerge(snap.data());cloud.ready=true;cloudSave()},()=>{})}catch(e){}})();
 function loadSave(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(!d||typeof d!=='object')return null;const o={};
 for(const k of['ouijaDay','t','day','food','vfood','candles','burn','nights','gold','dia','px','pz'])if(Number.isFinite(d[k]))o[k]=d[k];
 if(Array.isArray(d.owned))o.owned=[...new Set(['cloak','farmer','fisher','herder',...d.owned.filter(id=>typeof id==='string'&&OUT[id])])];
